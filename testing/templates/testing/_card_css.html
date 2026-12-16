@@ -1,0 +1,44 @@
+<style>
+    .tcard-wrap { perspective: 1200px; container-type: inline-size; }
+    .tcard {
+        --rx: 0deg; --ry: 0deg; --flip: 0deg; --gx: 30%; --gy: 0%;
+        position: relative; width: 100%; aspect-ratio: 1.75 / 1; transform-style: preserve-3d;
+        transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip)));
+        transition: transform 0.15s ease-out; cursor: pointer; outline: none;
+        filter: drop-shadow(0 26px 24px rgba(0,0,0,0.3));
+    }
+    .tcard.anim { transition: transform 0.8s cubic-bezier(.2,.8,.2,1); }
+    .tcard:focus-visible { outline: 3px solid var(--grey); outline-offset: 6px; border-radius: 4cqw; }
+    .face { position: absolute; inset: 0; border-radius: 3.4cqw; backface-visibility: hidden; transform-style: preserve-3d; overflow: hidden; }
+    .face > * { backface-visibility: hidden; }
+    .back { transform: rotateY(180deg); }
+    .bg { position: absolute; inset: 0; border-radius: inherit; background: var(--bg); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6), inset 0 0 40px rgba(255,255,255,0.25); }
+    .art { position: absolute; inset: 0; overflow: hidden; transform: translateZ(10px); color: var(--ink); pointer-events: none; }
+    .mandala { position: absolute; width: 74cqw; height: 74cqw; right: -20cqw; top: -14cqw; opacity: 0.55; animation: spin 80s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .frame { position: absolute; inset: 2.6cqw; border: 1px solid var(--ink); opacity: 0.4; border-radius: 1.8cqw; transform: translateZ(12px); pointer-events: none; }
+    .txt { position: absolute; inset: 0; padding: 5.4cqw 6cqw; display: flex; flex-direction: column; justify-content: space-between; transform: translateZ(30px); color: var(--ink); }
+    .top { display: flex; align-items: center; gap: 2.2cqw; }
+    .top img { height: 6.4cqw; width: auto; }
+    .top span { font: 600 2.2cqw 'Inter Tight', sans-serif; letter-spacing: 0.3em; opacity: 0.85; }
+    .tname { font-family: 'Playfair Display', Georgia, serif; font-size: 11cqw; line-height: 0.95; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+    .num { margin-top: 1.8cqw; font: 500 3.3cqw ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.14em; opacity: 0.9; }
+    .holder { margin-top: 0.6cqw; font: 600 2.6cqw 'Inter Tight', sans-serif; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
+    .shine { position: absolute; inset: 0; pointer-events: none; transform: translateZ(32px); overflow: hidden; }
+    .shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 28%; left: -40%;
+        background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.0) 20%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0.0) 80%, transparent 100%);
+        transform: skewX(-18deg); animation: sweep 4.5s ease-in-out infinite; }
+    @keyframes sweep { 0% { left: -40%; } 55%, 100% { left: 140%; } }
+    .glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light; transform: translateZ(33px);
+        background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,0.9), transparent 55%); }
+    .stripe { position: absolute; left: 0; right: 0; top: 9cqw; height: 11cqw; background: #111; transform: translateZ(8px); }
+    .back-txt { padding-top: 24cqw; justify-content: flex-start; gap: 2cqw; }
+    .b-title { font-family: 'Playfair Display', Georgia, serif; font-size: 6cqw; }
+    .back-txt ul { list-style: none; font: 500 2.9cqw/1.5 'Inter Tight', sans-serif; }
+    .back-txt li::before { content: "\2726  "; opacity: 0.7; }
+    .b-foot { margin-top: auto; font: 600 2.2cqw 'Inter Tight', sans-serif; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.6; }
+
+    .t-silver { --bg: linear-gradient(135deg, #fbfbfd 0%, #b9bec6 26%, #f1f2f5 48%, #98a0aa 74%, #dfe2e7 100%); --ink: #23272e; }
+    .t-gold { --bg: linear-gradient(135deg, #fff1b8 0%, #d4a02f 26%, #fbe08a 48%, #a8760f 74%, #efca62 100%); --ink: #4a3206; }
+    @media (prefers-reduced-motion: reduce) { .mandala, .shine::before { animation: none; } }
+</style>

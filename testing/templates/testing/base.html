@@ -1,0 +1,417 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Trilla{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600&family=Archivo+Black&display=swap" rel="stylesheet">
+    <script>
+        document.documentElement.classList.add('js');
+        try { if (sessionStorage.getItem('trillaIntro')) document.documentElement.classList.add('seen'); } catch (e) {}
+    </script>
+    <style>
+        :root {
+            --white: #ffffff;
+            --black: #000000;
+            --grey: #6b6b6b;
+            --soft: #f2f2f2;
+            --line: #1a1a1a;
+            --nav-h: 72px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter Tight', sans-serif; background: var(--white); color: var(--black); line-height: 1.6; padding-top: var(--nav-h); }
+        body.home { padding-top: 0; }
+        a { color: inherit; text-decoration: none; }
+        a:focus-visible, button:focus-visible { outline: 3px solid var(--grey); outline-offset: 3px; }
+        .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+        /* INTRO */
+        .intro { display: none; }
+        .js:not(.seen) .intro {
+            position: fixed; inset: 0; z-index: 200; background: #000;
+            display: grid; place-items: center;
+            transition: transform 0.9s cubic-bezier(.77,0,.18,1);
+            animation: introFail 0s 4s forwards;
+        }
+        .intro.out { transform: translateY(-100%); }
+        .intro img { width: 150px; animation: introPop 1.2s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes introPop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+        @keyframes introFail { to { visibility: hidden; } }
+
+        /* NAV (always fixed on top) */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+            height: var(--nav-h); padding: 0 36px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--white); color: var(--black);
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.3s ease;
+        }
+        nav.solid { border-bottom-color: var(--black); }
+        .links { display: flex; gap: 30px; font-weight: 500; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .links a { position: relative; padding-bottom: 2px; }
+        .links a::after {
+            content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px;
+            background: var(--black); transform: scaleX(0); transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+        .links a:hover::after { transform: scaleX(1); }
+        .cart {
+            background: var(--black); color: var(--white);
+            border: 2px solid var(--black); border-radius: 999px;
+            padding: 10px 22px; font: 600 0.8rem 'Inter Tight', sans-serif;
+            cursor: pointer; transition: background 0.2s ease, color 0.2s ease;
+        }
+        .cart:hover { background: var(--white); color: var(--black); }
+        a.cart { display: inline-block; }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .nav-right form { margin: 0; }
+        .tier-chip { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--black); }
+        .chg { position: relative; }
+        .chg summary { list-style: none; cursor: pointer; font-size: 0.78rem; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+        .chg summary::-webkit-details-marker { display: none; }
+        .chg-menu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; background: var(--white); border: 1px solid var(--black); border-radius: 14px; padding: 6px; z-index: 50; box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
+        .chg-menu a { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; }
+        .chg-menu a:hover { background: var(--soft); }
+        .chg-menu span { color: var(--grey); }
+        .tc-silver { background: linear-gradient(135deg,#f4f5f7,#aeb4bc); color: #23272e; border-color: #9aa0a9; }
+        .tc-gold { background: linear-gradient(135deg,#fbe08a,#c8932a); color: #4a3206; border-color: #b07d17; }
+        .nav-right .hi { font-weight: 500; font-size: 0.85rem; margin-right: 4px; }
+
+        /* THE LOGO: big in the hero (behind the model), flies into the navbar on scroll */
+        .brand {
+            position: fixed; left: 50%; top: 50%; z-index: 60;
+            transform: translate(-50%, -50%);
+            transform-origin: center;
+            mix-blend-mode: difference;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .brand.docked { pointer-events: auto; cursor: pointer; }
+        .brand img { display: block; width: 100%; height: auto; }
+        .js .brand { opacity: 0; transition: opacity 0.8s ease 0.2s; }
+        .js body.ready .brand { opacity: 1; }
+
+        /* SCROLL REVEAL */
+        .js .reveal {
+            opacity: 0; transform: translateY(40px);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.8,.2,1);
+            transition-delay: var(--d, 0s);
+        }
+        .js .reveal.in { opacity: 1; transform: none; }
+
+        /* WORD REVEAL */
+        .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+        .w > span {
+            display: inline-block; transform: translateY(115%);
+            transition: transform 0.9s cubic-bezier(.2,.8,.2,1);
+            transition-delay: calc(var(--i, 0) * 45ms);
+        }
+        .in .w > span { transform: none; }
+
+        /* PRODUCTS */
+        .section-head { display: flex; justify-content: space-between; align-items: baseline; padding: 56px 0 36px; }
+        .section-head h1,
+        .section-head h2 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2.6rem, 6vw, 4.5rem); font-weight: 400; line-height: 1;
+        }
+        .empty { padding: 40px 0 100px; color: var(--grey); }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 20px; padding-bottom: 140px; align-items: start; }
+        .product { display: block; }
+
+        .shot {
+            aspect-ratio: 3 / 4; background: var(--soft);
+            display: grid; place-items: center; position: relative; overflow: hidden;
+            border-radius: 18px;
+            font-family: 'Playfair Display', Georgia, serif; font-size: 5rem; font-style: italic;
+            transform: perspective(900px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+            transition: background 0.4s ease, color 0.4s ease, transform 0.35s ease-out, box-shadow 0.4s ease;
+            will-change: transform;
+        }
+        .shot::before {
+            content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.3), transparent 55%);
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .shot::after {
+            content: "View product \2197";
+            position: absolute; z-index: 2; left: 50%; bottom: 18px;
+            translate: -50% 160%;
+            background: var(--white); color: var(--black);
+            padding: 10px 20px; border-radius: 999px;
+            font: 600 0.8rem 'Inter Tight', sans-serif; font-style: normal; white-space: nowrap;
+            transition: translate 0.55s cubic-bezier(.2,.8,.2,1);
+        }
+        .shot img {
+            width: 100%; height: 100%; object-fit: contain; filter: none;
+            transition: transform 0.7s cubic-bezier(.2,.8,.2,1);
+        }
+        .js .product.reveal .shot img {
+            clip-path: inset(100% 0 0 0);
+            transition: clip-path 1.1s cubic-bezier(.77,0,.18,1), transform 0.7s cubic-bezier(.2,.8,.2,1);
+            transition-delay: calc(min(var(--i, 0), 7) * 80ms + 150ms), 0s;
+        }
+        .js .product.reveal.in .shot img { clip-path: inset(0 0 0 0); }
+
+        .product:hover .shot { background: var(--black); color: var(--white); box-shadow: 0 34px 60px -28px rgba(0,0,0,0.6); }
+        .product:hover .shot::before { opacity: 1; }
+        .product:hover .shot img { transform: scale(1.06); }
+        @media (hover: hover) { .product:hover .shot::after { translate: -50% 0; } }
+
+        .info { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; font-weight: 500; }
+        .info span:first-child {
+            background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+            padding-bottom: 2px;
+            transition: background-size 0.45s cubic-bezier(.2,.8,.2,1);
+        }
+        .product:hover .info span:first-child { background-size: 100% 1px; }
+        .info span:last-child {
+            color: var(--black); border: 1px solid var(--black); border-radius: 999px;
+            padding: 3px 14px; font-size: 0.85rem; white-space: nowrap;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        .product:hover .info span:last-child { background: var(--black); color: var(--white); }
+
+        /* FOOTER */
+        footer { padding: 70px 0 40px; }
+        .foot { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; padding-bottom: 40px; border-bottom: 1px solid var(--line); }
+        .foot h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 2.6rem; font-weight: 400; }
+        .foot ul { list-style: none; }
+        .foot li { margin-bottom: 6px; }
+        .foot a:hover { text-decoration: underline; }
+        .copy { padding-top: 24px; color: var(--grey); font-size: 0.9rem; }
+
+        /* RESPONSIVE */
+        @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 700px) {
+            :root { --nav-h: 60px; }
+            nav { padding: 0 16px; }
+            .links { gap: 12px; font-size: 0.7rem; }
+            .cart { padding: 8px 14px; }
+            .nav-right .hi { display: none; }
+        }
+        @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .intro { display: none !important; }
+            .js .reveal { opacity: 1; transform: none; transition: none; }
+            .js .product.reveal .shot img { clip-path: none; }
+            .w > span { transform: none; transition: none; }
+            .shot { transform: none !important; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+<div class="intro" id="intro" aria-hidden="true">
+    <img src="{% static 'testing/logo-black.png' %}" alt="" style="filter: invert(1);">
+</div>
+
+<nav id="nav">
+    <div class="links">
+        <a href="{% url 'shop' %}">Products</a>
+        <a href="{% url 'about' %}">About</a>
+        <a href="{% url 'cards' %}">Cards</a>
+        <a href="#contact">Contact</a>
+    </div>
+    <div class="nav-right">
+        {% if user.is_authenticated %}
+            {% if user.is_staff %}<a href="{% url 'dashboard' %}" class="cart">Dashboard</a>{% endif %}
+            {% if member %}<a href="{% url 'cards' %}" class="tier-chip tc-{{ member.tier }}">{{ member.tier_name }}</a>
+            {% if upgrades %}<details class="chg"><summary>Change card</summary><div class="chg-menu">{% for u in upgrades %}<a href="{% url 'card_buy' u.key %}"><b>{{ u.name }}</b><span>NPR {{ u.pay|floatformat:"0" }}</span></a>{% endfor %}</div></details>{% endif %}{% endif %}
+            <span class="hi">Hi, {{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="cart">Logout</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="cart">Login</a>
+        {% endif %}
+        {% if user.is_authenticated %}<a href="{% url 'orders' %}" class="cart">Orders</a>{% endif %}
+        <a href="{% url 'cart' %}" class="cart">Cart ({{ cart_count|default:0 }})</a>
+    </div>
+</nav>
+
+<a href="{% url 'home' %}" class="brand" id="brand" aria-label="Trilla home">
+    <img src="{% static 'testing/logo-black.png' %}" alt="Trilla" style="filter: invert(1);">
+</a>
+
+{% block content %}{% endblock %}
+
+<footer id="contact">
+    <div class="wrap">
+        <div class="foot">
+            <h3>Trilla</h3>
+            <ul>
+                <li><a href="{% url 'shop' %}">Products</a></li>
+                <li><a href="#">Sizes</a></li>
+                <li><a href="{% url 'about' %}">About us</a></li>
+                <li><a href="#">Returns</a></li>
+            </ul>
+            <ul>
+                <li><a href="#">Instagram</a></li>
+                <li><a href="#">TikTok</a></li>
+                <li><a href="mailto:trilla2026@gmail.com">trilla2026@gmail.com</a></li>
+                <li><a href="tel:+9779746314466">+977 9746314466</a></li>
+            </ul>
+        </div>
+        <p class="copy">&copy; 2026 Trilla. All rights reserved.</p>
+    </div>
+</footer>
+
+<script>
+    (function () {
+        var root = document.documentElement;
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var intro = document.getElementById('intro');
+
+        function ready() { document.body.classList.add('ready'); }
+        if (reduce || root.classList.contains('seen') || !intro) {
+            if (intro) intro.remove();
+            ready();
+        } else {
+            try { sessionStorage.setItem('trillaIntro', '1'); } catch (e) {}
+            setTimeout(function () { intro.classList.add('out'); ready(); }, 1500);
+            setTimeout(function () { intro.remove(); }, 2500);
+        }
+
+        /* ---------- LOGO FLIES INTO THE NAVBAR ---------- */
+        var brand = document.getElementById('brand');
+        var nav = document.getElementById('nav');
+        var isHome = document.body.classList.contains('home');
+        var r1 = document.querySelector('.r1');
+        var r2 = document.querySelector('.r2');
+        var r3 = document.querySelector('.r3');
+        var meta = document.querySelector('.hero-meta');
+        var model = document.querySelector('.hero-model');
+        var bigW, s1, dy, range;
+        var cur = isHome ? 0 : 1, target = cur, running = false;
+
+        function clamp(v) { return Math.max(0, Math.min(1, v)); }
+        function ease(p) { return p * p * (3 - 2 * p); }
+
+        function measure() {
+            var vw = window.innerWidth, vh = window.innerHeight;
+            bigW = Math.min(vw * (vw < 700 ? 0.8 : 0.46), 620);
+            brand.style.width = bigW + 'px';
+            s1 = (vw < 700 ? 40 : 58) / bigW;
+            dy = nav.offsetHeight / 2 - vh / 2;
+            range = Math.max(vh * 0.8, 1);
+            if (isHome) target = clamp(window.scrollY / range);
+            else target = 1;
+        }
+
+        function apply(p) {
+            var e = ease(p);
+            var s = 1 + (s1 - 1) * e;
+            brand.style.transform = 'translate(-50%, -50%) translate(0px, ' + (dy * e) + 'px) scale(' + s + ')';
+            brand.classList.toggle('docked', p > 0.98);
+            nav.classList.toggle('solid', p > 0.98);
+            if (r1) { r1.style.transform = 'translateX(' + (-e * 16) + 'vw)'; r1.style.opacity = 1 - e; }
+            if (r3) { r3.style.transform = 'translateX(' + (e * 16) + 'vw)'; r3.style.opacity = 1 - e; }
+            if (r2) r2.style.opacity = 1 - clamp(e * 1.3);
+            if (meta) meta.style.opacity = 1 - clamp(e * 2.5);
+            if (model) {
+                model.style.transition = 'none';
+                model.style.opacity = 1 - clamp(e * 1.2);
+                model.style.transform = 'translateY(' + (e * 10) + 'vh) scale(' + (1 - e * 0.12) + ')';
+            }
+        }
+
+        function loop() {
+            cur += (target - cur) * 0.14;
+            if (Math.abs(target - cur) < 0.0008) { cur = target; running = false; }
+            apply(cur);
+            if (running) requestAnimationFrame(loop);
+        }
+        function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
+
+        measure(); apply(cur);
+        window.addEventListener('resize', function () { measure(); kick(); });
+        if (isHome) {
+            window.addEventListener('scroll', function () { target = clamp(window.scrollY / range); kick(); }, { passive: true });
+        }
+
+        /* ---------- WORD SPLIT + REVEAL ---------- */
+        function split(el) {
+            var count = 0;
+            (function walk(n) {
+                Array.prototype.slice.call(n.childNodes).forEach(function (c) {
+                    if (c.nodeType === 3) {
+                        var frag = document.createDocumentFragment();
+                        c.textContent.split(/(\s+)/).forEach(function (p) {
+                            if (!p) return;
+                            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(' ')); return; }
+                            var w = document.createElement('span'); w.className = 'w';
+                            var s = document.createElement('span'); s.textContent = p;
+                            s.style.setProperty('--i', Math.min(count++, 40));
+                            w.appendChild(s); frag.appendChild(w);
+                        });
+                        c.parentNode.replaceChild(frag, c);
+                    } else if (c.nodeType === 1) { walk(c); }
+                });
+            })(el);
+        }
+        if (!reduce) document.querySelectorAll('[data-split]').forEach(split);
+
+        var items = document.querySelectorAll('.reveal, [data-split]');
+        if (!('IntersectionObserver' in window)) {
+            items.forEach(function (el) { el.classList.add('in'); });
+        } else {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (e) {
+                    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+                });
+            }, { threshold: 0.12 });
+            items.forEach(function (el) { io.observe(el); });
+        }
+
+        /* ---------- MAGNETIC BUTTONS ---------- */
+        if (!reduce && window.matchMedia('(min-width: 701px) and (hover: hover)').matches) {
+            document.querySelectorAll('.hero-btn, .cart').forEach(function (el) {
+                el.style.transition = 'translate 0.35s cubic-bezier(.2,.8,.2,1), background 0.2s ease, color 0.2s ease';
+                el.addEventListener('mousemove', function (e) {
+                    var r = el.getBoundingClientRect();
+                    var x = (e.clientX - r.left - r.width / 2) * 0.25;
+                    var y = (e.clientY - r.top - r.height / 2) * 0.35;
+                    el.style.translate = x + 'px ' + y + 'px';
+                });
+                el.addEventListener('mouseleave', function () { el.style.translate = '0px 0px'; });
+            });
+        }
+
+        /* ---------- PRODUCT CARD TILT ---------- */
+        if (!reduce && window.matchMedia('(hover: hover)').matches) {
+            document.querySelectorAll('.product').forEach(function (card) {
+                var shot = card.querySelector('.shot');
+                if (!shot) return;
+                card.addEventListener('pointermove', function (e) {
+                    var r = shot.getBoundingClientRect();
+                    var x = (e.clientX - r.left) / r.width;
+                    var y = (e.clientY - r.top) / r.height;
+                    shot.style.setProperty('--mx', (x * 100) + '%');
+                    shot.style.setProperty('--my', (y * 100) + '%');
+                    shot.style.setProperty('--rx', ((x - 0.5) * 10) + 'deg');
+                    shot.style.setProperty('--ry', ((0.5 - y) * 10) + 'deg');
+                });
+                card.addEventListener('pointerleave', function () {
+                    shot.style.setProperty('--rx', '0deg');
+                    shot.style.setProperty('--ry', '0deg');
+                    shot.style.setProperty('--mx', '50%');
+                    shot.style.setProperty('--my', '50%');
+                });
+            });
+        }
+    })();
+</script>
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

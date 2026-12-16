@@ -1,0 +1,390 @@
+{% extends 'testing/base.html' %}
+{% load static %}
+
+{% block title %}Trilla | Black & White Streetwear{% endblock %}
+{% block body_class %}home{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero { height: 180vh; position: relative; }
+    .hero-stick {
+        position: sticky; top: 0; height: 100vh; overflow: hidden;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .row {
+        width: 100%; overflow: hidden; text-align: center; white-space: nowrap;
+        font-family: 'Archivo Black', 'Inter Tight', sans-serif; font-weight: 400;
+        font-size: 17vw; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase;
+    }
+    .row span { display: inline-block; padding: 0.04em 0; }
+    .r1 span, .r3 span { color: transparent; -webkit-text-stroke: 1.5px var(--black); }
+    .r2 span { color: var(--black); }
+    .js .row span { transform: translateY(110%); }
+    .js body.ready .row span { transform: none; transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+    .js body.ready .r1 span { transition-delay: 0.5s; }
+    .js body.ready .r2 span { transition-delay: 0.65s; }
+    .js body.ready .r3 span { transition-delay: 0.8s; }
+
+    .hero-model {
+        position: fixed; bottom: 0; left: 0; right: 0; margin: 0 auto;
+        height: 88vh; width: auto; max-width: 92vw; object-fit: contain;
+        z-index: 70; pointer-events: none; will-change: transform;
+    }
+    .js .hero-model { opacity: 0; transition: opacity 1s ease 0.4s; }
+    .js body.ready .hero-model { opacity: 1; }
+
+    .hero-meta {
+        position: absolute; left: 36px; right: 36px; bottom: 28px; z-index: 3;
+        display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
+        font-size: 0.85rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .hero-btn {
+        display: inline-block; background: var(--black); color: var(--white);
+        border: 2px solid var(--black); border-radius: 999px; padding: 14px 30px;
+        font-weight: 600; text-transform: none; letter-spacing: 0;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+    .hero-btn:hover { background: var(--white); color: var(--black); }
+    .scroll-cue { display: flex; align-items: center; gap: 12px; }
+    .scroll-cue i { display: block; width: 1px; height: 46px; background: var(--black); transform-origin: top; animation: cue 1.8s ease-in-out infinite; }
+    @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+    /* LIMITED EDITION RAIL */
+    .limited { background: var(--soft); padding: 110px 0 130px; position: relative; overflow: hidden; }
+    .limited-head { text-align: center; padding: 0 20px; }
+    .limited-head h2 {
+        font-family: 'Playfair Display', Georgia, serif; font-weight: 400;
+        font-size: clamp(3rem, 8vw, 6.5rem); line-height: 1;
+    }
+    .limited-head p {
+        margin-top: 12px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em;
+        color: var(--grey); transition: opacity 0.4s ease;
+    }
+    .limited.spread .limited-head p { opacity: 0; }
+
+    .rack { position: relative; height: clamp(440px, 62vh, 640px); margin-top: 56px; --n: 6; }
+    .rack::before {
+        content: ""; position: absolute; top: 0; left: 2%; right: 2%; height: 6px; border-radius: 6px;
+        background: linear-gradient(#ededed, #8d8d8d 55%, #d4d4d4);
+        box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+    }
+
+    .hang {
+        position: absolute; top: 2px; display: block;
+        left: calc(4% + var(--i) * 2.6%);
+        width: clamp(84px, 15vw, 210px);
+        translate: -50% var(--ty, 0px);
+        rotate: var(--r0, -3deg);
+        scale: var(--s, 1);
+        transform-origin: 50% 0;
+        z-index: calc(var(--i) + 1);
+        transition: left 0.9s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 35ms), rotate 0.7s ease, translate 0.4s ease, scale 0.45s cubic-bezier(.2,.8,.2,1);
+    }
+    .hang:nth-child(even) { --r0: 3deg; }
+    .hang:hover { --ty: -6px; --s: 1.28; z-index: 99; }
+
+    .limited.spread .hang {
+        left: calc((var(--i) + 0.5) / var(--n) * 100%);
+        rotate: 0deg;
+        animation: swing 1.4s ease-out calc(var(--i) * 40ms) backwards;
+    }
+    @keyframes swing {
+        0% { rotate: -6deg; } 30% { rotate: 4deg; } 60% { rotate: -2deg; } 100% { rotate: 0deg; }
+    }
+
+    .hanger { display: block; width: 34%; margin: 0 auto -8px; color: #5a5a5a; position: relative; z-index: 2; }
+    .cloth img { display: block; width: 100%; height: auto; }
+    .cloth .ph {
+        display: grid; place-items: center; aspect-ratio: 3 / 4;
+        font-family: 'Playfair Display', Georgia, serif; font-size: 4rem; font-style: italic;
+    }
+    .lab {
+        position: absolute; left: 50%; top: 100%; translate: -50% 10px;
+        font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500;
+        white-space: nowrap; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .hang:hover .lab { opacity: 1; }
+
+    @media (hover: none) {
+        .hang { left: calc((var(--i) + 0.5) / var(--n) * 100%); rotate: 0deg; }
+        .limited-head p { display: none; }
+        .lab { opacity: 1; }
+    }
+
+    /* PRODUCT STAGE (opens when you click a product) */
+    .stage {
+        position: fixed; inset: 0; z-index: 45; background: var(--soft);
+        padding-top: var(--nav-h); display: flex; flex-direction: column;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+    }
+    .stage.open { opacity: 1; visibility: visible; transition: opacity 0.5s ease; }
+    .st-viewport { position: relative; flex: 1; overflow: hidden; min-height: 0; }
+    .st-track {
+        display: flex; align-items: center; height: 100%; width: max-content;
+        transition: transform 0.85s cubic-bezier(.2,.8,.2,1);
+    }
+    .slide {
+        flex: 0 0 clamp(220px, 34vw, 440px); padding: 0 2vw;
+        opacity: 0.25; scale: 0.55; filter: blur(3px);
+        transition: opacity 0.7s ease, scale 0.8s cubic-bezier(.2,.8,.2,1), filter 0.7s ease;
+        cursor: pointer;
+    }
+    .slide.on { opacity: 1; scale: 1; filter: none; cursor: default; }
+    .slide .hanger { width: 20%; }
+    .slide img { display: block; width: 100%; max-height: 56vh; object-fit: contain; }
+    .slide .ph {
+        display: grid; place-items: center; aspect-ratio: 3 / 4;
+        font-family: 'Playfair Display', Georgia, serif; font-size: 7rem; font-style: italic;
+    }
+
+    .st-arrow {
+        position: absolute; top: 45%; z-index: 3; width: 54px; height: 54px; border-radius: 50%;
+        background: var(--white); color: var(--black); border: 1px solid var(--black);
+        font-size: 1.3rem; cursor: pointer; transition: background 0.2s ease, color 0.2s ease;
+    }
+    .st-arrow:hover { background: var(--black); color: var(--white); }
+    .st-prev { left: 4vw; }
+    .st-next { right: 4vw; }
+
+    .st-info { text-align: center; padding: 8px 20px 36px; }
+    .st-info h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; }
+    .st-info p { margin: 6px 0 18px; font-weight: 600; }
+    .st-count { margin-top: 14px; font-size: 0.75rem; letter-spacing: 0.12em; color: var(--grey); }
+    .st-close {
+        position: absolute; top: calc(var(--nav-h) + 16px); right: 28px; z-index: 4;
+        background: none; border: 1px solid var(--black); border-radius: 999px; padding: 8px 18px;
+        font: 600 0.8rem 'Inter Tight', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+    .st-close:hover { background: var(--black); color: var(--white); }
+
+    .about { padding: 40px 0 150px; }
+    .about p {
+        font-family: 'Playfair Display', Georgia, serif; font-size: clamp(2rem, 4.6vw, 3.8rem);
+        line-height: 1.12; max-width: 24ch;
+    }
+    .about .hero-btn { margin-top: 40px; }
+
+    @media (max-width: 700px) {
+        .row { font-size: 19vw; }
+        .hero-model { height: 70vh; }
+        .hero-meta { left: 16px; right: 16px; bottom: 18px; }
+        .scroll-cue { display: none; }
+        .limited { padding: 80px 0 100px; }
+        .slide { flex-basis: 70vw; }
+        .st-arrow { width: 44px; height: 44px; top: 40%; }
+        .st-prev { left: 10px; }
+        .st-next { right: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .js .row span { transform: none; }
+        .limited.spread .hang { animation: none; }
+        .hang, .st-track, .slide { transition: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<img class="hero-model"
+     src="{% static 'testing/hero-cutout.png' %}"
+     data-fallback="{% static 'testing/hero.png' %}"
+     onerror="this.onerror=null;this.src=this.dataset.fallback;"
+     alt="Trilla model">
+
+<section class="hero" id="hero">
+    <div class="hero-stick">
+        <div class="row r1"><span>Trilla</span></div>
+        <div class="row r2"><span>Trilla</span></div>
+        <div class="row r3"><span>Trilla</span></div>
+
+        <div class="hero-meta">
+            <a href="{% url 'shop' %}" class="hero-btn">Shop now</a>
+            <div class="scroll-cue"><span>Scroll</span><i></i></div>
+        </div>
+    </div>
+</section>
+
+<section class="limited" id="limited">
+    <div class="limited-head">
+        <h2 data-split>Limited Edition</h2>
+        <p>Move your mouse over the rail</p>
+    </div>
+
+    <div class="rack reveal" id="rack">
+        {% for product in limited %}
+        <a href="{% url 'product_detail' product.pk %}" class="hang" style="--i: {{ forloop.counter0 }}">
+            <svg class="hanger" viewBox="0 0 60 34" aria-hidden="true">
+                <path d="M30 22V13a5 5 0 1 0-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M30 22 4 32h52z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <div class="cloth">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    <span class="ph">{{ product.name|slice:":1" }}</span>
+                {% endif %}
+            </div>
+            <span class="lab">{{ product.name }} &mdash; NPR {{ product.price|floatformat:"0" }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+{% if products %}
+<div class="stage" id="stage" aria-hidden="true">
+    <button type="button" class="st-close" id="stClose">Close &#10005;</button>
+    <div class="st-viewport" id="stView">
+        <button type="button" class="st-arrow st-prev" id="stPrev" aria-label="Previous">&larr;</button>
+        <button type="button" class="st-arrow st-next" id="stNext" aria-label="Next">&rarr;</button>
+        <div class="st-track" id="stTrack">
+            {% for product in limited %}
+            <div class="slide" data-name="{{ product.name }}" data-price="{{ product.price|floatformat:'0' }}" data-url="{% url 'product_detail' product.pk %}">
+                <svg class="hanger" viewBox="0 0 60 34" aria-hidden="true">
+                    <path d="M30 22V13a5 5 0 1 0-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M30 22 4 32h52z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    <span class="ph">{{ product.name|slice:":1" }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="st-info">
+        <h3 id="stName"></h3>
+        <p id="stPrice"></p>
+        <a href="#" class="hero-btn" id="stBuy">View product</a>
+        <div class="st-count" id="stCount"></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="wrap">
+    <div class="section-head">
+        <h2 data-split>New in</h2>
+    </div>
+
+    {% if products %}
+    <div class="grid">
+        {% for product in products %}
+        <a href="{% url 'product_detail' product.pk %}" class="product reveal" style="--i: {{ forloop.counter0 }}">
+            <div class="shot">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    {{ product.name|slice:":1" }}
+                {% endif %}
+            </div>
+            <div class="info">
+                <span>{{ product.name }}</span>
+                <span>NPR {{ product.price|floatformat:"0" }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No products yet.</p>
+    {% endif %}
+</div>
+
+<section class="about" id="about">
+    <div class="wrap">
+        <p data-split>Trilla is black and white clothing made to be worn loud and kept simple. No noise, only the fit.</p>
+        <a href="{% url 'shop' %}" class="hero-btn reveal">See all products</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var section = document.getElementById('limited');
+        var rack = document.getElementById('rack');
+        if (!section || !rack) return;
+        var hangs = rack.querySelectorAll('.hang');
+        rack.style.setProperty('--n', hangs.length || 1);
+
+        var timer;
+        function spreadOn() { clearTimeout(timer); section.classList.add('spread'); }
+        function spreadOff() { timer = setTimeout(function () { section.classList.remove('spread'); }, 350); }
+        rack.addEventListener('pointerenter', spreadOn);
+        rack.addEventListener('pointermove', spreadOn);
+        rack.addEventListener('pointerleave', spreadOff);
+        rack.addEventListener('focusin', spreadOn);
+        rack.addEventListener('focusout', spreadOff);
+
+        var stage = document.getElementById('stage');
+        if (!stage) return;
+        var view = document.getElementById('stView');
+        var track = document.getElementById('stTrack');
+        var slides = track.querySelectorAll('.slide');
+        var nameEl = document.getElementById('stName');
+        var priceEl = document.getElementById('stPrice');
+        var buyEl = document.getElementById('stBuy');
+        var countEl = document.getElementById('stCount');
+        var idx = 0, lastFocus = null;
+
+        function place(animate) {
+            var s = slides[idx];
+            if (!animate) track.style.transition = 'none';
+            track.style.transform = 'translateX(' + (view.clientWidth / 2 - s.offsetLeft - s.offsetWidth / 2) + 'px)';
+            if (!animate) { track.offsetWidth; track.style.transition = ''; }
+            slides.forEach(function (el, i) { el.classList.toggle('on', i === idx); });
+            nameEl.textContent = s.dataset.name;
+            priceEl.textContent = 'NPR ' + s.dataset.price;
+            buyEl.href = s.dataset.url;
+            countEl.textContent = (idx + 1) + ' / ' + slides.length;
+        }
+        function go(i) { idx = (i + slides.length) % slides.length; place(true); }
+        function openAt(i) {
+            idx = i;
+            lastFocus = document.activeElement;
+            stage.classList.add('open');
+            stage.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            place(false);
+            document.getElementById('stClose').focus();
+        }
+        function closeStage() {
+            stage.classList.remove('open');
+            stage.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }
+
+        hangs.forEach(function (a, i) {
+            a.addEventListener('click', function (e) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                openAt(i);
+            });
+        });
+        slides.forEach(function (el, i) {
+            el.addEventListener('click', function () { if (i !== idx) go(i); });
+        });
+        document.getElementById('stPrev').addEventListener('click', function () { go(idx - 1); });
+        document.getElementById('stNext').addEventListener('click', function () { go(idx + 1); });
+        document.getElementById('stClose').addEventListener('click', closeStage);
+
+        document.addEventListener('keydown', function (e) {
+            if (!stage.classList.contains('open')) return;
+            if (e.key === 'Escape') closeStage();
+            if (e.key === 'ArrowLeft') go(idx - 1);
+            if (e.key === 'ArrowRight') go(idx + 1);
+        });
+        window.addEventListener('resize', function () { if (stage.classList.contains('open')) place(false); });
+
+        var sx = null;
+        view.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+        view.addEventListener('touchend', function (e) {
+            if (sx === null) return;
+            var d = e.changedTouches[0].clientX - sx;
+            if (Math.abs(d) > 50) go(idx + (d < 0 ? 1 : -1));
+            sx = null;
+        });
+    })();
+</script>
+{% endblock %}

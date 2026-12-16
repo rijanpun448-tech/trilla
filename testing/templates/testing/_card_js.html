@@ -1,0 +1,24 @@
+<script>
+    document.querySelectorAll('.tcard').forEach(function (card) {
+        var flipped = false;
+        card.addEventListener('pointermove', function (e) {
+            var r = card.getBoundingClientRect();
+            var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+            card.classList.remove('anim');
+            card.style.setProperty('--ry', ((x - 0.5) * 22) + 'deg');
+            card.style.setProperty('--rx', ((0.5 - y) * 18) + 'deg');
+            card.style.setProperty('--gx', (x * 100) + '%');
+            card.style.setProperty('--gy', (y * 100) + '%');
+        });
+        card.addEventListener('pointerleave', function () {
+            card.classList.add('anim');
+            card.style.setProperty('--ry', '0deg'); card.style.setProperty('--rx', '0deg');
+        });
+        function flip() {
+            flipped = !flipped; card.classList.add('anim');
+            card.style.setProperty('--flip', flipped ? '180deg' : '0deg');
+        }
+        card.addEventListener('click', flip);
+        card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+</script>

@@ -1,0 +1,35 @@
+{% load static %}
+<div class="tcard-wrap">
+    <div class="tcard t-{{ key }}" tabindex="0" role="button" aria-label="{{ name }} card, click to flip">
+        <div class="face front">
+            <div class="bg"></div>
+            <div class="art"><svg class="mandala"><use href="#mandala"/></svg></div>
+            <div class="frame"></div>
+            <div class="txt">
+                <div class="top"><img src="{% static 'testing/logo-black.png' %}" alt="Trilla"><span>MEMBER</span></div>
+                <div class="bottom">
+                    <div class="tname">{{ name }}</div>
+                    <div class="num">{{ number }}</div>
+                    <div class="holder">{{ holder }}</div>
+                </div>
+            </div>
+            <div class="shine"></div>
+            <div class="glare"></div>
+        </div>
+        <div class="face back">
+            <div class="bg"></div>
+            <div class="stripe"></div>
+            <div class="txt back-txt">
+                <div class="b-title">{{ name }} card</div>
+                {% if key == 'silver' %}
+                <ul><li>Free, issued when you log in</li><li>Browse and buy every regular product</li><li>Your own Trilla member card</li></ul>
+                {% elif key == 'gold' %}
+                <ul><li>Everything in Silver</li><li>Pre-order access to upcoming drops</li><li>Limited Edition access</li></ul>
+                                {% endif %}
+                <div class="b-foot">trilla &middot; wear it loud</div>
+            </div>
+            <div class="shine"></div>
+            <div class="glare"></div>
+        </div>
+    </div>
+</div>
